@@ -54,6 +54,22 @@ describe("gen audio-voice-change", () => {
         }
     });
 
+    it("rejects an unsupported --format before making a paid request", async () => {
+        setKeyOverride("sk_test");
+        setOutputMode("json");
+        const fetch = vi.fn();
+        vi.stubGlobal("fetch", fetch);
+        const command = createVoiceChangeCommand();
+        command.exitOverride();
+
+        await expect(
+            command.parseAsync(["talk.mp3", "--format", "flac"], {
+                from: "user",
+            }),
+        ).rejects.toMatchObject({ code: "commander.invalidArgument" });
+        expect(fetch).not.toHaveBeenCalled();
+    });
+
     it("reports a missing input file as a CLI error instead of a raw ENOENT", async () => {
         const folder = mkdtempSync(
             join(tmpdir(), "polli-voice-change-missing-"),
