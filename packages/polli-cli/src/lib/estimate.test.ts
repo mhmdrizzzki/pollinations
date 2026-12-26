@@ -272,9 +272,15 @@ describe("--estimate", () => {
         {
             name: "qwen/qwen-image-2.1",
             flat_rate: true,
-            pricing: { currency: "pollen", completionImageTokens: "0.00000002" },
+            pricing: {
+                currency: "pollen",
+                completionImageTokens: "0.00000002",
+            },
             pricing_units: {
-                completionImageTokens: { unit: "megapixel", quantity: 1_000_000 },
+                completionImageTokens: {
+                    unit: "megapixel",
+                    quantity: 1_000_000,
+                },
             },
         },
         {
