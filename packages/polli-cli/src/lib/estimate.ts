@@ -209,11 +209,12 @@ export async function printEstimate(modelName: string, req: MediaRequest) {
         notes.unshift(`Not included in the estimate (${unpriced.join(", ")}).`);
     if (
         req.kind === "image" &&
+        model?.pricing_units?.completionImageTokens?.unit === "megapixel" &&
         (req.width === undefined || req.height === undefined) &&
         unpriced.includes("completionImageTokens")
     )
         notes.unshift(
-            "No image size was sent; the model's default size applies. Pass --width and --height for an exact estimate.",
+            "No image size was sent; the model's default size applies. Pass --width and --height to price the image-size component.",
         );
     if (!lines.length && !unpriced.length)
         notes.unshift("This model lists no price.");

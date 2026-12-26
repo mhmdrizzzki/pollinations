@@ -270,6 +270,22 @@ describe("--estimate", () => {
             pricing: { currency: "pollen", completionVideoSeconds: "0.08" },
         },
         {
+            name: "qwen/qwen-image-2.1",
+            flat_rate: true,
+            pricing: { currency: "pollen", completionImageTokens: "0.00000002" },
+            pricing_units: {
+                completionImageTokens: { unit: "megapixel", quantity: 1_000_000 },
+            },
+        },
+        {
+            name: "openai/gpt-image-2",
+            pricing: {
+                currency: "pollen",
+                promptTextTokens: "0.00000375",
+                completionImageTokens: "0.0000225",
+            },
+        },
+        {
             name: "x-ai/grok-imagine-video-1.5",
             aliases: ["grok-video"],
             default_duration: 4,
@@ -400,5 +416,52 @@ describe("--estimate", () => {
             "Bearer sk_test",
         ]);
         expect(result).toMatchObject({ model: name, pollen: 0.24 });
+    });
+
+    it("prices megapixel models and hints only at the image-size component", async () => {
+        const missing = await run(createImageCommand(), [
+            "a cat",
+            "--model",
+            "qwen/qwen-image-2.1",
+            "--estimate",
+        ]);
+        expect(missing.result.pollen).toBeNull();
+        expect(missing.result.unpriced).toContain("completionImageTokens");
+        expect(missing.result.note).toContain(
+            "Pass --width and --height to price the image-size component.",
+        );
+        expect(missing.result.note).not.toContain("exact estimate");
+
+        const sized = await run(createImageCommand(), [
+            "a cat",
+            "--model",
+            "qwen/qwen-image-2.1",
+            "--width",
+            "1000",
+            "--height",
+            "1000",
+            "--estimate",
+        ]);
+        expect(sized.result.pollen).toBeCloseTo(0.02);
+        expect(sized.result.note).not.toContain("--width");
+    });
+
+    it("does not suggest image dimensions for token-priced models", async () => {
+        for (const dimensions of [
+            [],
+            ["--width", "1000", "--height", "1000"],
+        ]) {
+            const { result } = await run(createImageCommand(), [
+                "a cat",
+                "--model",
+                "openai/gpt-image-2",
+                ...dimensions,
+                "--estimate",
+            ]);
+            expect(result.pollen).toBeNull();
+            expect(result.unpriced).toContain("completionImageTokens");
+            expect(result.note).not.toContain("--width");
+            expect(result.note).not.toContain("image size");
+        }
     });
 });
